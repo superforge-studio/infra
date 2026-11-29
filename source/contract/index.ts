@@ -4,7 +4,7 @@
 // ties itself to. Nothing here runs in Node alone, so a page can import it
 // too. Infra's README has the calls.
 //
-// Every name here is a promise: from 1.0.0 on, taking one away is a major.
+// Every name here is a promise: taking one away is a major.
 // So a name is here only when an app or Infra's server needs it; the rest
 // of contract/ is the package's own (all.ts). A schema here is made with
 // the package's own zod: parse with it as it is, and never put it inside a

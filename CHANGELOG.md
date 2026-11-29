@@ -3,6 +3,13 @@
 Every release of `@superforge/infra`, newest first. Each is a version on
 npm, published when its push reaches `main` (README.md, "Releases").
 
+- 1.0.0 (Nov 28, 2026): the first stable release: 0.5.0's surface with
+  0.6.0's `makeLoginLink`, and no change to the code. From here on, every
+  name either entry exports stays until a major, and when one of Infra's
+  answers has to change, Infra keeps answering each release from 1.0.0 on
+  as that release expects, so an app takes a release when it wants what's
+  in it rather than when Infra changes. An app on 0.5.0 or 0.6.0 changes
+  only its dependency, to `^1.0.0`.
 - 0.6.0 (Nov 25, 2026): `makeLoginLink({ channel, address, ip, link_to })`
   makes a login whose link the app sends in a message of its own, like a
   welcome email, where `startLogin` has Infra send one: Infra's

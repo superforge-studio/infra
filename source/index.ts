@@ -2,7 +2,7 @@
 // Skylevel apps run on, as an app's server calls it. README.md has how an
 // app uses it.
 //
-// Every name here is a promise: from 1.0.0 on, taking one away is a major.
+// Every name here is a promise: taking one away is a major.
 // So the package exports what an app calls, its constants and its types,
 // and no zod schema: those are at `@superforge/infra/contract` alone
 // (contract/index.ts), made with the package's own zod.

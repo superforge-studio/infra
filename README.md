@@ -162,9 +162,9 @@ A schema here is made with the package's own zod: parse with it as it is,
 and never put it inside a schema of the app's own, which may be another
 zod's and then fails. Build the app's own from the constants instead.
 
-Every name either entry exports is a promise: from 1.0.0 on, taking one
-away is a major. So they export only what an app or Infra's server uses;
-the rest is the package's own.
+Every name either entry exports is a promise: taking one away is a major.
+So they export only what an app or Infra's server uses; the rest is the
+package's own.
 
 ## When something goes wrong
 
@@ -223,9 +223,10 @@ CI signs in to npm with trusted publishing: npm trusts this repository's
 after `main`'s, with its line in `CHANGELOG.md`.
 
 Infra changes its API additively: it adds fields and calls, and never
-renames or drops one an app's release calls, so a release keeps working
-until the app takes the next. Until 1.0.0 it keeps no older shapes: an app
-takes the latest release.
+renames or drops one a release calls. When an answer has to change, Infra
+keeps answering each release from 1.0.0 on as that release expects ("What
+every call tells Infra"), so a release keeps working, and an app takes the
+next when it wants what's in it.
 
 A release reads what Infra adds without breaking: a field it doesn't know
 is dropped, a 429's `limit` is read as any name, and a request's or a

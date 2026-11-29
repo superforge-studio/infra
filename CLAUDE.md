@@ -33,8 +33,8 @@ The templates' conventions hold here too (Foundation's
 - **Imports end in `.js`**, as Node's ESM resolution needs of a published
   package.
 - **Every export is a promise.** `source/index.ts` and
-  `source/contract/index.ts` name each thing they export; from 1.0.0 on,
-  taking one away is a major. Export a name only when an app or Infra's
+  `source/contract/index.ts` name each thing they export, and taking one
+  away is a major. Export a name only when an app or Infra's
   server needs it, and never a zod schema from the root: the package's
   zod is its own, so an app can't put the package's schemas inside its
   own. The package's own modules import the contract from

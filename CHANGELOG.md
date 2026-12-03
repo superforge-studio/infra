@@ -3,6 +3,12 @@
 Every release of `@superforge/infra`, newest first. Each is a version on
 npm, published when its push reaches `main` (README.md, "Releases").
 
+- 1.1.0 (Dec 3, 2026): a comment can say which record was open.
+  `filed_comment` takes `query`, the page's query from its `?`
+  (`?contact=…`), without its fragment and without the parameters that
+  carry a credential, which the app leaves out; Infra keeps it and shows it
+  with the note on the board. It's optional: a comment without one, as
+  1.0.0 sends, is kept as before, and the stand-in checks it as Infra does.
 - 1.0.0 (Nov 28, 2026): the first stable release: 0.5.0's surface with
   0.6.0's `makeLoginLink`, and no change to the code. From here on, every
   name either entry exports stays until a major, and when one of Infra's

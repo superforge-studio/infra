@@ -263,3 +263,35 @@ test("a link the app sends itself goes only to its own pages", async () => {
         }
     })
 })
+
+// A comment as the toolbar files one, on the page someone had open
+const COMMENT = {
+    body: "Show his last message here",
+    path: "/admin/conversations",
+    title: "Conversations",
+    element: null,
+    viewport: { width: 1440, height: 900 },
+    user_id: "5f0c1a2b-3d4e-4f60-8a9b-0c1d2e3f4a5b",
+    user_name: "Jess",
+    user_agent: null
+}
+
+test("a comment keeps its page's query, or has none", async () => {
+    const infra = standInInfra()
+    for (const query of ["?contact=ctc_123&tab=messages", null, undefined]) {
+        expect((await infra.fileComment({ ...COMMENT, query })).ok).toBe(true)
+    }
+})
+
+test("a query is from its ?, without a fragment", async () => {
+    const infra = standInInfra()
+    for (const query of ["contact=ctc_123", "?", "?contact=1#top", "?a b"]) {
+        expect(await infra.fileComment({ ...COMMENT, query })).toEqual({
+            ok: false,
+            error: expect.objectContaining({
+                reason: "invalid",
+                issues: [expect.objectContaining({ path: "query" })]
+            })
+        })
+    }
+})

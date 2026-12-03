@@ -19,12 +19,17 @@ const coordinate = z.number().int().min(-1_000_000).max(10_000_000)
 const length = z.number().int().min(0).max(10_000_000)
 
 /**
- * `POST /v1/board/comments`: what was written, the page's path and title, the
- * element it's about (a CSS selector from the page's body, its tag, the
- * text it shows or null, its `class`, and its box on the page) or null for
- * the page as a whole, the window's size, who filed it (the app's ID for
- * them, never their email, and the name it shows), and their browser's
- * User-Agent, for what they were on, which Infra doesn't keep
+ * `POST /v1/board/comments`: what was written, the page's path, its query and
+ * its title, the element it's about (a CSS selector from the page's body, its
+ * tag, the text it shows or null, its `class`, and its box on the page) or
+ * null for the page as a whole, the window's size, who filed it (the app's ID
+ * for them, never their email, and the name it shows), and their browser's
+ * User-Agent, for what they were on, which Infra doesn't keep.
+ *
+ * `query` is the page's query from its `?`, which says which record was open
+ * (`?contact=…`), without its fragment and without any parameter that
+ * carries a credential, which the app leaves out before it sends it. Left
+ * out, or null, for a page with none: an app on 1.0.0 sends none.
  */
 export const filed_comment = z.object({
     body: z.string().trim().min(1).max(LONGEST_COMMENT),
@@ -32,6 +37,11 @@ export const filed_comment = z.object({
         .string()
         .max(2048)
         .regex(/^\/[^?#]*$/),
+    query: z
+        .string()
+        .max(2048)
+        .regex(/^\?[^#\s]+$/)
+        .nullish(),
     title: z.string().trim().max(200).nullable(),
     element: z
         .object({

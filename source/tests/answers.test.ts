@@ -169,7 +169,12 @@ const CASES: {
     {
         name: "a comment kept",
         status: 201,
-        body: { comment: { id: "c-1", created_at: AT, ...LATER }, ...LATER },
+        body: {
+            comment: { id: "c-1", created_at: AT, ...LATER },
+            item: { number: 6, name: "Atomic Wraps #6", ...LATER },
+            project: { name: "Atomic Wraps", ...LATER },
+            ...LATER
+        },
         call: (infra) =>
             infra.fileComment({
                 body: "Too close to the edge",
@@ -181,7 +186,14 @@ const CASES: {
                 user_name: "Ada",
                 user_agent: null
             }),
-        answer: { ok: true, data: { id: "c-1", created_at: new Date(AT) } }
+        answer: {
+            ok: true,
+            data: {
+                id: "c-1",
+                created_at: new Date(AT),
+                item: { number: 6, name: "Atomic Wraps #6" }
+            }
+        }
     },
     {
         name: "a comment that didn't fit",

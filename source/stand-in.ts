@@ -43,7 +43,8 @@ export type WaitingLogin = {
  * spends both. A link made for the app to send itself works once, for 24
  * hours. No limits apply, as none do to a test key. A request is
  * checked with Infra's own contract, as Infra checks it, and a comment is
- * answered an ID, though nothing keeps it. Its project has the `domains`
+ * answered an ID and its note's number and name, counted from 1 by each
+ * stand-in, though nothing keeps it. Its project has the `domains`
  * it's given, an app's website's. An app's tests always use it, so they
  * never reach Infra, and so does a dev server with no test key
  * (choose.ts). A build never does: anyone could log in as anyone, since
@@ -72,6 +73,9 @@ export function standInWith({
     logs?: boolean
     domains?: string[]
 } = {}): Infra {
+    // How many comments it's answered, each's note numbered as a board's
+    // next would be, from 1
+    let comments = 0
     return {
         async project() {
             return {
@@ -79,7 +83,7 @@ export function standInWith({
                 data: {
                     project: {
                         id: STAND_IN_PROJECT,
-                        name: "Infra's stand-in",
+                        name: STAND_IN_NAME,
                         domains
                     },
                     mode: "test"
@@ -243,9 +247,17 @@ export function standInWith({
                     checked.data
                 )
             }
+            comments += 1
             return {
                 ok: true,
-                data: { id: crypto.randomUUID(), created_at: new Date() }
+                data: {
+                    id: crypto.randomUUID(),
+                    created_at: new Date(),
+                    item: {
+                        number: comments,
+                        name: `${STAND_IN_NAME} #${comments}`
+                    }
+                }
             }
         },
 
@@ -345,6 +357,7 @@ const NO_REQUEST = {
 
 // The project the stand-in's tokens are for
 const STAND_IN_PROJECT = "sf_project_stand_in"
+const STAND_IN_NAME = "Infra's stand-in"
 
 let keys: Promise<{ signing: CryptoKey; public_keys: JWTVerifyGetKey }>
 

@@ -88,7 +88,7 @@ Every method answers a result; every refusal but `unavailable` and
 | `startLogin({ channel, address, ip, link_to? })`       | the address, `with_link`, `expires_at`, and `test` (the code and link, with a test key) | `rate-limited`, `not-sent`, `unavailable`         |
 | `makeLoginLink({ channel, address, ip, link_to })`     | the address, the `link` for the app's own message, and `expires_at` (24 hours on)       | `rate-limited`, `unavailable`                     |
 | `verifyLogin({ channel, address, code } \| { token })` | whose address it was                                                                    | `wrong-code`, `no-code`, `no-link`, `unavailable` |
-| `fileComment(comment)`                                 | the comment's `id` and `created_at`                                                     | `invalid`, `too-large`, `unavailable`             |
+| `fileComment(comment)`                                 | the comment's `id`, `created_at`, and its note's `item`: `number` and `name`            | `invalid`, `too-large`, `unavailable`             |
 | `passOAuth(request, call, origin)`                     | the `Response` for one of Claude's OAuth calls                                          | (a `Response`: OAuth's own errors)                |
 | `agentRequest(request_id)`                             | what the Allow page shows                                                               | `not-found`, `unavailable`                        |
 | `allowAgent(request_id, { user_id, scopes })`          | `{ redirect_to }`, back to Claude                                                       | `not-found`, `not-asked`, `unavailable`           |
@@ -140,7 +140,8 @@ and links, as Infra's do, only to this computer and the project's
 `domains`, over https; any other host gets `with_link: false`. A link
 made for the app's own message (`makeLoginLink`) verifies the same way,
 for 24 hours, and one to any other host is refused `unavailable`. A comment
-is checked as Infra checks it and kept nowhere; Claude logs in to nothing,
+is checked as Infra checks it and kept nowhere, its note numbered from 1
+("Infra's stand-in #1"); Claude logs in to nothing,
 and `checkAgentToken` takes only the tokens `standInAgentToken()` mints:
 `standInAgentToken({ user_id, resource, scopes?, origin?, expires_in? })`,
 `origin` being `http://localhost` and `expires_in` `"10m"` unless set. An

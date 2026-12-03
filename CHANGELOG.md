@@ -3,6 +3,12 @@
 Every release of `@superforge/infra`, newest first. Each is a version on
 npm, published when its push reaches `main` (README.md, "Releases").
 
+- 1.2.0 (Dec 3, 2026): a comment answers its note's name. `fileComment`
+  answers `item` beside the comment's ID: the note's `number` on the app's
+  board and its `name`, the project's name, then `#` and its number, like
+  "Atomic Wraps #6", how someone hands it to Claude, which the template's
+  toolbar copies as it's filed. Infra answers it since Dec 3, 2026, and
+  the stand-in numbers its own from 1, as "Infra's stand-in #1".
 - 1.1.0 (Dec 3, 2026): a comment can say which record was open.
   `filed_comment` takes `query`, the page's query from its `?`
   (`?contact=…`), without its fragment and without the parameters that

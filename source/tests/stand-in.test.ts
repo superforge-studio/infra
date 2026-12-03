@@ -295,3 +295,16 @@ test("a query is from its ?, without a fragment", async () => {
         })
     }
 })
+
+test("each comment's note is numbered, as a board's next would be", async () => {
+    const infra = standInInfra()
+    const items = []
+    for (const body of ["One", "Two"]) {
+        const filed = await infra.fileComment({ ...COMMENT, body })
+        items.push(filed.ok ? filed.data.item : null)
+    }
+    expect(items).toEqual([
+        { number: 1, name: "Infra's stand-in #1" },
+        { number: 2, name: "Infra's stand-in #2" }
+    ])
+})

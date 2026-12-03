@@ -67,7 +67,14 @@ export const filed_comment = z.object({
 })
 export type FiledComment = z.input<typeof filed_comment>
 
-/** What `POST /v1/board/comments` answers: the comment's ID, and when */
+/**
+ * What `POST /v1/board/comments` answers: the comment's ID and when, and the
+ * note it became on the app's board, `item`: its `number` there, and its
+ * `name`, the project's name, then `#` and its number, like "Atomic Wraps
+ * #6", since numbers repeat across boards. The name is how someone hands
+ * the note to Claude ("Take Atomic Wraps #6"). Infra answers `item` since
+ * 1.2.0, and the project's name too, which this leaves out.
+ */
 export const kept_comment = z
     .object({
         comment: z.object({
@@ -75,9 +82,13 @@ export const kept_comment = z
             created_at: z.iso
                 .datetime({ offset: true })
                 .transform((value) => new Date(value))
+        }),
+        item: z.object({
+            number: z.number().int().positive(),
+            name: z.string().min(1)
         })
     })
-    .transform(({ comment }) => comment)
+    .transform(({ comment, item }) => ({ ...comment, item }))
 export type KeptComment = z.output<typeof kept_comment>
 
 /**

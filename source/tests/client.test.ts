@@ -294,17 +294,23 @@ const COMMENT: FiledComment = {
     user_agent: "Mozilla/5.0"
 }
 
-test("a comment goes to /v1/board/comments with who filed it, and answers its ID", async () => {
+test("a comment goes to /v1/board/comments with who filed it, and answers its ID and its note's name", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {})
     const { infra, received } = fakeInfra({
         status: 201,
         body: {
-            comment: { id: "c-1", created_at: "2026-11-18T18:15:00.000Z" }
+            comment: { id: "c-1", created_at: "2026-11-18T18:15:00.000Z" },
+            item: { number: 6, name: "Atomic Wraps #6" },
+            project: { name: "Atomic Wraps" }
         }
     })
     expect(await infra.fileComment(COMMENT)).toEqual({
         ok: true,
-        data: { id: "c-1", created_at: new Date("2026-11-18T18:15:00.000Z") }
+        data: {
+            id: "c-1",
+            created_at: new Date("2026-11-18T18:15:00.000Z"),
+            item: { number: 6, name: "Atomic Wraps #6" }
+        }
     })
     expect(received).toEqual([
         expect.objectContaining({ path: "/v1/board/comments", body: COMMENT })

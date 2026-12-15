@@ -77,6 +77,31 @@ built as a dev one, and the stand-in would show anyone the code.
 stand-in project's) and `paths`, and answers `{ infra, using }`, `using`
 being `"secret key"`, `"test key"`, `"stand-in"` or `"nothing"`.
 
+### `serverEnvironment`
+
+The keys of an app's own services, like `OPENROUTER_API_KEY`,
+`RESEND_API_KEY`, `TWILIO_*` and `DAILY_API_KEY`, are read the same way:
+in a build from Railway's variables, and in a dev server from the
+checkout's `.env` too, which Vite doesn't give the server (its `loadEnv`
+copies only `VITE_` variables, for the browser). An app reads them from
+`serverEnvironment` rather than `process.env`:
+
+```ts
+import { serverEnvironment } from "@superforge/infra"
+
+const { OPENROUTER_API_KEY } = serverEnvironment(import.meta.env.DEV)
+```
+
+In a build it answers `process.env` as it is. In a dev server it answers a
+copy of `process.env` with the checkout's `.env` beneath it, so what the
+shell sets wins, or, in a git worktree with no `.env` of its own, the main
+checkout's, found through the worktree's `commondir`: a key is set once on
+a computer and every worktree has it. It reads the file again at each call,
+so an edit to `.env` needs no restart, and it logs no variable's value. A
+second argument, `{ environment, checkout }`, stands in for `process.env`
+and `process.cwd()`, as a test does; `chooseInfra` reads a dev server's
+test key the same way.
+
 ### What `Infra` answers
 
 Every method answers a result; every refusal but `unavailable` and
@@ -269,5 +294,7 @@ this computer's alone, and CI can't install it.
 - `source/stand-in.ts`: the stand-in, and `standInAgentToken`.
 - `source/choose.ts`: which Infra a server calls, and why when it's
   none.
+- `source/environment.ts`: `serverEnvironment`, a server's variables,
+  with a dev server's checkout's `.env`, or its main checkout's.
 - `source/results.ts` and `source/primitives.ts`: the result types, and
   what the package would otherwise take from an app's utilities.

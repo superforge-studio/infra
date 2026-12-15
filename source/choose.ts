@@ -1,6 +1,3 @@
-import { existsSync, readFileSync, statSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
-import { parseEnv } from "node:util"
 import { z } from "zod"
 import { unavailableOAuth } from "./agents.js"
 import { INFRA_URL, infraClient } from "./client.js"
@@ -10,6 +7,7 @@ import {
     KEY_BODY,
     KEY_PREFIXES
 } from "./contract/all.js"
+import { serverEnvironment } from "./environment.js"
 import type { Infra, InfraUnavailable } from "./infra.js"
 import { standInWith, type WaitingLogin } from "./stand-in.js"
 
@@ -43,7 +41,7 @@ const DEPLOYED_MARKERS = ["RAILWAY_DEPLOYMENT_ID"]
 
 // What the server reads to reach Infra, by the variables' names: the
 // secret key Railway holds, and a checkout's test key. A dev server reads
-// them from the checkout's `.env` too (`checkoutVariables`), under whatever
+// them from the checkout's `.env` too (`serverEnvironment`), under whatever
 // the shell sets, and only a dev server reads `INFRA_URL`, which points it
 // at another Infra while Infra itself is worked on, like a superforge
 // checkout's own: a build always calls Infra's own address, so no variable
@@ -91,7 +89,7 @@ export function chooseInfra({
     // A build reads only the keys, whatever INFRA_URL says
     const parsed = infra_environment.safeParse(
         development
-            ? { ...checkoutVariables(checkout), ...environment }
+            ? serverEnvironment(true, { environment, checkout })
             : { ...environment, INFRA_URL: undefined }
     )
     if (!parsed.success) {
@@ -161,63 +159,6 @@ export function chooseInfra({
             }),
             using: "stand-in"
         }
-    }
-}
-
-/**
- * The variables in this checkout's `.env`, or, in a git worktree with no
- * `.env` of its own, in its main checkout's: so a computer's test key is
- * set once, in the main checkout, and every worktree of it has it.
- */
-function checkoutVariables(checkout: string) {
-    const own = envFile(join(checkout, ".env"))
-    if (own !== undefined) {
-        return own
-    }
-    const main = mainCheckout(checkout)
-    if (main === null) {
-        return {}
-    } else {
-        return envFile(join(main, ".env")) ?? {}
-    }
-}
-
-// What a `.env` file sets, or undefined when there's no such file
-function envFile(path: string): Record<string, string | undefined> | undefined {
-    if (!existsSync(path)) {
-        return undefined
-    }
-    try {
-        return parseEnv(readFileSync(path, "utf8"))
-    } catch (error) {
-        console.warn("A .env file couldn't be read", { path, error })
-        return undefined
-    }
-}
-
-// The main checkout of a git worktree, or null for a checkout that isn't
-// one. A worktree's `.git` is a file naming its folder in the main
-// checkout's `.git` (`gitdir: …/.git/worktrees/<name>`), whose `commondir`
-// names that `.git`.
-function mainCheckout(checkout: string) {
-    const dot_git = join(checkout, ".git")
-    try {
-        if (!existsSync(dot_git) || statSync(dot_git).isDirectory()) {
-            return null
-        }
-        const pointer = /^gitdir:\s*(.+)$/m.exec(readFileSync(dot_git, "utf8"))
-        if (pointer?.[1] === undefined) {
-            return null
-        }
-        const worktree_git = resolve(checkout, pointer[1].trim())
-        const common = readFileSync(join(worktree_git, "commondir"), "utf8")
-        return dirname(resolve(worktree_git, common.trim()))
-    } catch (error) {
-        console.warn("A worktree's main checkout couldn't be found", {
-            checkout,
-            error
-        })
-        return null
     }
 }
 

@@ -45,6 +45,9 @@ export {
     type VerifiedLogin,
     type VerifyRefused
 } from "./contract/index.js"
+// The variables a server is given: in a dev server, the checkout's `.env`
+// beneath the shell's, where a worktree finds its main checkout's
+export { type ServerEnvironment, serverEnvironment } from "./environment.js"
 // What an app asks of Infra, and what the app learns from Claude's token
 export type {
     AgentToken,

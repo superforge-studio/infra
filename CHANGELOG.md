@@ -3,6 +3,16 @@
 Every release of `@superforge/infra`, newest first. Each is a version on
 npm, published when its push reaches `main` (README.md, "Releases").
 
+- 1.3.0 (Dec 15, 2026): `serverEnvironment(development)`, the variables a
+  server is given, for the keys of an app's own services
+  (`OPENROUTER_API_KEY`, `RESEND_API_KEY`, `TWILIO_*`, `DAILY_API_KEY`),
+  which a dev server never saw: Vite's `loadEnv` copies only `VITE_`
+  variables. In a build it's `process.env` as it is; in a dev server it's
+  `process.env` with the checkout's `.env` beneath it, or the main
+  checkout's in a git worktree with no `.env` of its own, found as
+  `chooseInfra` finds its test key, which now reads it the same way. It
+  logs no variable's value. Nothing changes for an app that doesn't call
+  it.
 - 1.2.0 (Dec 3, 2026): a comment answers its note's name. `fileComment`
   answers `item` beside the comment's ID: the note's `number` on the app's
   board and its `name`, the project's name, then `#` and its number, like

@@ -3,6 +3,10 @@
 Every release of `@superforge/infra`, newest first. Each is a version on
 npm, published when its push reaches `main` (README.md, "Releases").
 
+- 1.3.1 (Dec 17, 2026): the repository's guide is `AGENTS.md`, for every
+  agent, and `CLAUDE.md` is only `@AGENTS.md`, Claude Code's import of it,
+  so Claude Code and Codex read the same guide. Nothing changes in the
+  package.
 - 1.3.0 (Dec 15, 2026): `serverEnvironment(development)`, the variables a
   server is given, for the keys of an app's own services
   (`OPENROUTER_API_KEY`, `RESEND_API_KEY`, `TWILIO_*`, `DAILY_API_KEY`),

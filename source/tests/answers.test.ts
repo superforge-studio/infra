@@ -246,10 +246,52 @@ const CASES: {
             data: {
                 id: "r-1",
                 client_name: "Claude",
+                // Infra not saying is taken as not checked
+                client_checked: false,
+                client_host: "",
                 scopes: ["read", "act"],
                 resource: RESOURCE,
                 expires_at: new Date(AT)
             }
+        }
+    },
+    {
+        name: "a request with who's asking",
+        status: 200,
+        body: {
+            request: {
+                id: "r-1",
+                client_name: "Claude",
+                client_checked: true,
+                client_host: "claude.ai",
+                scopes: ["read"],
+                resource: RESOURCE,
+                expires_at: AT
+            }
+        },
+        call: (infra) => infra.agentRequest("r-1"),
+        answer: {
+            ok: true,
+            data: {
+                id: "r-1",
+                client_name: "Claude",
+                client_checked: true,
+                client_host: "claude.ai",
+                scopes: ["read"],
+                resource: RESOURCE,
+                expires_at: new Date(AT)
+            }
+        }
+    },
+    {
+        name: "a request allowed to change things with no choice of its own",
+        status: 400,
+        body: { error: { reason: "act-not-confirmed", message: "No." } },
+        call: (infra) =>
+            infra.allowAgent("r-1", { user_id: "u-1", scopes: ["act"] }),
+        answer: {
+            ok: false,
+            error: { reason: "act-not-confirmed", message: "No." }
         }
     },
     {
@@ -304,6 +346,8 @@ const CASES: {
                     id: "c-1",
                     user_id: "u-1",
                     client_name: "Claude",
+                    client_checked: false,
+                    client_host: null,
                     scopes: ["read"],
                     resource: RESOURCE,
                     last_used_at: new Date(AT),

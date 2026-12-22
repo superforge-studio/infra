@@ -96,7 +96,8 @@ export type Infra = {
     /**
      * Someone on the team, by the app's ID for them, allowed Claude's
      * request: where their browser goes back to Claude, with the one-time
-     * code
+     * code. For a client Infra hasn't checked, `act` is granted only with
+     * `act_confirmed`, the person's own choice apart from allowing it in.
      */
     allowAgent(
         request_id: string,

@@ -2,6 +2,7 @@ import type { z } from "zod"
 import { checkToken, infraKeys, passOAuth } from "./agents.js"
 import {
     AGENT_ID,
+    ALLOW_PAGE_HEADER,
     APP_PATHS,
     type AppPaths,
     agent_connections,
@@ -19,7 +20,8 @@ import {
     start_refused,
     started_login,
     verified_login,
-    verify_refused
+    verify_refused,
+    WARNS_OF_UNCHECKED
 } from "./contract/all.js"
 import type { Infra, InfraUnavailable } from "./infra.js"
 import { CALL_TIMEOUT } from "./primitives.js"
@@ -39,7 +41,9 @@ type Answer = { status: number; json: unknown }
  * code spent, and a comment sent again is kept twice); the person asks
  * again instead. `url` is Infra's own, but for Infra's tests and a dev
  * server working on Infra; `send` is `fetch`, or a test's own; `paths` is
- * where the app answers Claude's login, when not `APP_PATHS`.
+ * where the app answers Claude's login, when not `APP_PATHS`; and
+ * `unchecked_clients` is whether the app's Allow page is ready for a client
+ * Infra hasn't checked (`chooseInfra`).
  *
  * Every call says which release of the package made it (`Infra-Client`).
  * Every answer is logged with its call and status, and a refusal with its
@@ -49,13 +53,21 @@ export function infraClient({
     key,
     url = INFRA_URL,
     send = fetch,
-    paths = APP_PATHS
+    paths = APP_PATHS,
+    unchecked_clients = false
 }: {
     key: string
     url?: string
     send?: typeof fetch
     paths?: AppPaths
+    unchecked_clients?: boolean
 }): Infra {
+    // What every call says about the app's Allow page: nothing, unless the
+    // app turned `unchecked_clients` on
+    const allow_page: Record<string, string> = unchecked_clients
+        ? { [ALLOW_PAGE_HEADER]: WARNS_OF_UNCHECKED }
+        : {}
+
     // One call: its status and its JSON, or why there's none, which is
     // logged
     async function ask(
@@ -65,7 +77,8 @@ export function infraClient({
     ): AsyncOperationResult<Answer, InfraUnavailable> {
         const headers: Record<string, string> = {
             Authorization: `Bearer ${key}`,
-            [CLIENT_HEADER]: CLIENT
+            [CLIENT_HEADER]: CLIENT,
+            ...allow_page
         }
         if (body !== undefined) {
             headers["Content-Type"] = "application/json"
@@ -207,7 +220,16 @@ export function infraClient({
         },
 
         passOAuth(request, call, origin) {
-            return passOAuth({ url, key, send, paths, request, call, origin })
+            return passOAuth({
+                url,
+                key,
+                send,
+                paths,
+                allow_page,
+                request,
+                call,
+                origin
+            })
         },
 
         async agentRequest(request_id) {

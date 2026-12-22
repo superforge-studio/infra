@@ -73,7 +73,8 @@ export function chooseInfra({
     environment,
     checkout,
     domains = [],
-    paths = APP_PATHS
+    paths = APP_PATHS,
+    unchecked_clients = false
 }: {
     // Whether this is a dev server rather than a build
     development: boolean
@@ -85,6 +86,11 @@ export function chooseInfra({
     domains?: string[]
     // Where the app answers Claude's login, when not `APP_PATHS`
     paths?: AppPaths
+    // Whether the app's Allow page is ready for a client Infra hasn't
+    // checked: it warns of one, shows `client_host`, and asks apart before
+    // letting it change things (`act_confirmed`). Until an app says so,
+    // Infra refuses every such client.
+    unchecked_clients?: boolean
 }): InfraChoice {
     // A build reads only the keys, whatever INFRA_URL says
     const parsed = infra_environment.safeParse(
@@ -113,7 +119,11 @@ export function chooseInfra({
         ) {
             console.info("Infra: calling it with the secret key")
             return {
-                infra: infraClient({ key: INFRA_SECRET_KEY, paths }),
+                infra: infraClient({
+                    key: INFRA_SECRET_KEY,
+                    paths,
+                    unchecked_clients
+                }),
                 using: "secret key"
             }
         } else {
@@ -138,7 +148,12 @@ export function chooseInfra({
     if (test_key !== undefined && TEST_KEY.test(test_key)) {
         console.info("Infra: calling it with a test key", { url })
         return {
-            infra: infraClient({ key: test_key, url, paths }),
+            infra: infraClient({
+                key: test_key,
+                url,
+                paths,
+                unchecked_clients
+            }),
             using: "test key"
         }
     } else {

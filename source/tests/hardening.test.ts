@@ -246,6 +246,8 @@ test("a success is any 2xx, with an offset or an extra field", async () => {
         data: {
             id: "r-1",
             client_name: "Claude",
+            client_checked: false,
+            client_host: "",
             scopes: ["read"],
             resource: RESOURCE,
             expires_at: new Date("2026-11-24T09:00:00.000Z")

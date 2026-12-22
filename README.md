@@ -74,7 +74,8 @@ built as a dev one, and the stand-in would show anyone the code.
 
 `chooseInfra` takes `development`, `environment` (`process.env`),
 `checkout` (the folder whose `.env` a dev server reads), `domains` (the
-stand-in project's) and `paths`, and answers `{ infra, using }`, `using`
+stand-in project's), `paths` and `unchecked_clients` ("Any app
+connecting", below), and answers `{ infra, using }`, `using`
 being `"secret key"`, `"test key"`, `"stand-in"` or `"nothing"`.
 
 ### `serverEnvironment`
@@ -107,21 +108,21 @@ test key the same way.
 Every method answers a result; every refusal but `unavailable` and
 `invalid-token` is Infra's own, as its contract types it.
 
-| Method                                                 | Answers                                                                                 | Refuses with                                      |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `project()`                                            | the key's project, its mode and its domains                                             | `unavailable`                                     |
-| `startLogin({ channel, address, ip, link_to? })`       | the address, `with_link`, `expires_at`, and `test` (the code and link, with a test key) | `rate-limited`, `not-sent`, `unavailable`         |
-| `makeLoginLink({ channel, address, ip, link_to })`     | the address, the `link` for the app's own message, and `expires_at` (24 hours on)       | `rate-limited`, `unavailable`                     |
-| `verifyLogin({ channel, address, code } \| { token })` | whose address it was                                                                    | `wrong-code`, `no-code`, `no-link`, `unavailable` |
-| `fileComment(comment)`                                 | the comment's `id`, `created_at`, and its note's `item`: `number` and `name`            | `invalid`, `too-large`, `unavailable`             |
-| `passOAuth(request, call, origin)`                     | the `Response` for one of Claude's OAuth calls                                          | (a `Response`: OAuth's own errors)                |
-| `agentRequest(request_id)`                             | what the Allow page shows                                                               | `not-found`, `unavailable`                        |
-| `allowAgent(request_id, { user_id, scopes })`          | `{ redirect_to }`, back to Claude                                                       | `not-found`, `not-asked`, `unavailable`           |
-| `denyAgent(request_id)`                                | `{ redirect_to }`, back to Claude                                                       | `not-found`, `unavailable`                        |
-| `agentConnections(user_id)`                            | their connections, oldest first                                                         | `unavailable`                                     |
-| `endAgentConnection(connection_id)`                    | `null`                                                                                  | `not-found`, `unavailable`                        |
-| `endAgentConnections(user_id)`                         | how many it ended                                                                       | `unavailable`                                     |
-| `checkAgentToken(token, { origin, resource })`         | `{ user_id, scopes, connection_id }`                                                    | `invalid-token`, `unavailable`                    |
+| Method                                                        | Answers                                                                                 | Refuses with                                                 |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `project()`                                                   | the key's project, its mode and its domains                                             | `unavailable`                                                |
+| `startLogin({ channel, address, ip, link_to? })`              | the address, `with_link`, `expires_at`, and `test` (the code and link, with a test key) | `rate-limited`, `not-sent`, `unavailable`                    |
+| `makeLoginLink({ channel, address, ip, link_to })`            | the address, the `link` for the app's own message, and `expires_at` (24 hours on)       | `rate-limited`, `unavailable`                                |
+| `verifyLogin({ channel, address, code } \| { token })`        | whose address it was                                                                    | `wrong-code`, `no-code`, `no-link`, `unavailable`            |
+| `fileComment(comment)`                                        | the comment's `id`, `created_at`, and its note's `item`: `number` and `name`            | `invalid`, `too-large`, `unavailable`                        |
+| `passOAuth(request, call, origin)`                            | the `Response` for one of Claude's OAuth calls                                          | (a `Response`: OAuth's own errors)                           |
+| `agentRequest(request_id)`                                    | what the Allow page shows                                                               | `not-found`, `unavailable`                                   |
+| `allowAgent(request_id, { user_id, scopes, act_confirmed? })` | `{ redirect_to }`, back to Claude                                                       | `not-found`, `not-asked`, `act-not-confirmed`, `unavailable` |
+| `denyAgent(request_id)`                                       | `{ redirect_to }`, back to Claude                                                       | `not-found`, `unavailable`                                   |
+| `agentConnections(user_id)`                                   | their connections, oldest first                                                         | `unavailable`                                                |
+| `endAgentConnection(connection_id)`                           | `null`                                                                                  | `not-found`, `unavailable`                                   |
+| `endAgentConnections(user_id)`                                | how many it ended                                                                       | `unavailable`                                                |
+| `checkAgentToken(token, { origin, resource })`                | `{ user_id, scopes, connection_id }`                                                    | `invalid-token`, `unavailable`                               |
 
 A request or connection ID that isn't Infra's shape (letters, digits, `_`
 and `-`, at most 128) is refused `not-found` before any call, so a route
@@ -149,9 +150,35 @@ that passes on what it was sent can't reach another of Infra's addresses.
   An app that checks scopes with zod builds its own list from it,
   `z.enum(AGENT_SCOPES)`, with its own zod.
 
+### Any app connecting
+
+Infra knows some apps by the exact address their access is sent to, like
+Claude, ChatGPT and Composio: they're **checked**. Any other may ask too,
+but Infra refuses it for an app whose Allow page can't warn of it. Once the
+page does all of what's below, and in the same change, turn it on:
+
+```ts
+chooseInfra({ …, unchecked_clients: true })
+```
+
+- **`agentRequest`** answers `client_checked`, and `client_host`, where
+  access is sent, like `claude.ai` or `localhost:53111`. When
+  `client_checked` is false, `client_name` is a stranger's own word for
+  itself, or `Unknown app`: warn, and show `client_host`.
+- **Start with `read`.** Letting an unchecked client change things is a
+  second choice of the person's own, never ticked for them. Only when they
+  make it, send `allowAgent(id, { user_id, scopes: ["read", "act"],
+  act_confirmed: true })`. Without `act_confirmed`, Infra leaves `act` out,
+  and refuses `act-not-confirmed` when `act` was all that was allowed, as
+  for a request that asked for nothing else.
+- **`agentConnections`** answers both for each connection, `client_host`
+  null on one made before Infra kept it, so the list can mark them.
+
+A checked client needs none of it, with `unchecked_clients` on or off.
+
 ### `infraClient`
 
-`infraClient({ key, url?, send?, paths? })` is the real Infra, which
+`infraClient({ key, url?, send?, paths?, unchecked_clients? })` is the real Infra, which
 `chooseInfra` makes; an app calls it itself only to point a test at a fake
 of Infra (`send` is `fetch`, or the test's own; `url` is Infra's own
 address unless set).

@@ -161,6 +161,49 @@ test("a build with nothing to call says why at every call, and what fixes it", a
     )
 })
 
+test("the app's word on its Allow page is sent only once it's turned on, and never a stranger's", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    const said: (string | null)[] = []
+    vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
+        said.push(new Headers(init?.headers).get("App-Allow-Page"))
+        return Response.json({}, { status: 400 })
+    })
+    try {
+        for (const [development, environment] of [
+            [false, { INFRA_SECRET_KEY: SECRET_KEY }],
+            [true, { INFRA_TEST_KEY: TEST_KEY }]
+        ] as const) {
+            for (const unchecked_clients of [undefined, false, true]) {
+                const { infra } = chooseInfra({
+                    development,
+                    environment,
+                    checkout: emptyCheckout(),
+                    unchecked_clients
+                })
+                await infra.agentRequest("r-1")
+                // One of the client's own calls, saying it for itself
+                await infra.passOAuth(
+                    new Request("https://example.com/oauth/register", {
+                        method: "POST",
+                        body: "{}",
+                        headers: { "App-Allow-Page": "a-stranger" }
+                    }),
+                    "register",
+                    "https://example.com"
+                )
+            }
+        }
+    } finally {
+        vi.unstubAllGlobals()
+    }
+    const once = [
+        ...[null, null],
+        ...[null, null],
+        ...["unchecked-clients", "unchecked-clients"]
+    ]
+    expect(said).toEqual([...once, ...once])
+})
+
 test("the stand-in a dev server gets has the website's domains", async () => {
     const { infra } = chooseInfra({
         development: true,

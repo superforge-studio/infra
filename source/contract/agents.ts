@@ -35,6 +35,16 @@ const known_scopes = z
 export const APP_ORIGIN_HEADER = "App-Origin"
 
 /**
+ * The header an app says its Allow page is ready for an unchecked client
+ * with (`agent_request`'s `client_checked`), and what it sends in it, which
+ * the client sends once the app turns `unchecked_clients` on. Without it
+ * Infra refuses an unchecked client, so a copy that takes a release of the
+ * package and keeps its old Allow page is never asked for one.
+ */
+export const ALLOW_PAGE_HEADER = "App-Allow-Page"
+export const WARNS_OF_UNCHECKED = "unchecked-clients"
+
+/**
  * Where the app answers Claude's login, which its OAuth metadata names and
  * its authorize call sends the browser to: its OAuth calls (`/oauth`, then
  * `/authorize`, `/token`, `/register` and `/revoke`), and its Allow page
@@ -76,7 +86,16 @@ export const authorize_refused = z.union([
 export const agent_request = z.object({
     request: z.object({
         id: z.string(),
+        // Who's asking. Unless `client_checked`, it's what they call
+        // themselves, cleaned: a stranger's text, which proves nothing.
         client_name: z.string(),
+        // Whether Infra knows who's asking, by the exact address access is
+        // sent to. Taken as not, should Infra not say.
+        client_checked: z.boolean().default(false),
+        // The host access is sent to, with its port if it has one, like
+        // `claude.ai`, to show beside a warning for an unchecked client.
+        // Empty should Infra not say.
+        client_host: z.string().default(""),
         scopes: known_scopes,
         // The address Claude asked to use, which its tokens are good for:
         // the app's MCP
@@ -91,7 +110,11 @@ export type AgentRequest = z.output<typeof agent_request>["request"]
 /** `POST /v1/agents/requests/:request_id/allow`: who allowed what */
 export const agent_allow = z.object({
     user_id,
-    scopes: z.array(agent_scope).min(1)
+    scopes: z.array(agent_scope).min(1),
+    // That they chose, apart from allowing it in, to let an unchecked
+    // client change things: without it, Infra leaves `act` out for one. A
+    // checked client needs none.
+    act_confirmed: z.boolean().optional()
 })
 export type AgentAllow = z.input<typeof agent_allow>
 
@@ -108,6 +131,10 @@ export const agent_connection = z.object({
     id: z.string(),
     user_id: z.string(),
     client_name: z.string(),
+    // As its request had them: null for a host Infra didn't keep, on a
+    // connection from before it did
+    client_checked: z.boolean().default(false),
+    client_host: z.string().nullable().default(null),
     scopes: known_scopes,
     resource: z.string(),
     // When Claude last refreshed it, to within about ten minutes
@@ -131,7 +158,8 @@ export const agent_ended = z.object({ ended: z.number().int() })
 /** Why Infra refused a call about a request or a connection */
 export const agent_refused = z.union([
     not_found_refusal,
-    refusal("not-asked", {})
+    refusal("not-asked", {}),
+    refusal("act-not-confirmed", {})
 ])
 export type AgentRefused = z.output<typeof agent_refused>
 

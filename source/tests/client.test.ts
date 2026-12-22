@@ -357,6 +357,8 @@ test("Claude's requests and connections go by the app's user ID", async () => {
         id: "c-1",
         user_id: "u-1",
         client_name: "Claude",
+        client_checked: true,
+        client_host: "claude.ai",
         scopes: ["read"],
         resource: "https://example.com/admin/mcp",
         last_used_at: "2026-11-21T08:00:00.000Z",
@@ -389,6 +391,16 @@ test("Claude's requests and connections go by the app's user ID", async () => {
     expect(allowed.received[0]).toMatchObject({
         path: "/v1/agents/requests/r-1/allow",
         body: { user_id: "u-1", scopes: ["read"] }
+    })
+    await allowed.infra.allowAgent("r-1", {
+        user_id: "u-1",
+        scopes: ["read", "act"],
+        act_confirmed: true
+    })
+    expect(allowed.received[1]?.body).toEqual({
+        user_id: "u-1",
+        scopes: ["read", "act"],
+        act_confirmed: true
     })
 
     const missing = fakeInfra({

@@ -18,13 +18,15 @@ export {
     type AgentRefused,
     type AgentRequest,
     type AgentScope,
+    ALLOW_PAGE_HEADER,
     APP_ORIGIN_HEADER,
     APP_PATHS,
     type AppPaths,
     agent_allow,
     connections_query,
     OAUTH_CALLS,
-    type OAuthCall
+    type OAuthCall,
+    WARNS_OF_UNCHECKED
 } from "./agents.js"
 export {
     COMMENT_BODY_LIMIT,

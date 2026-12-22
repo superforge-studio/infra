@@ -36,8 +36,10 @@ export const INFRA_ERRORS = {
     "no-code": "No code is waiting: never sent, expired, used, or out of tries",
     "no-link": "The link is spent, expired, or never was this project's",
     "not-asked": "Claude didn't ask for any of the scopes allowed",
+    "act-not-confirmed":
+        "Only `act` was allowed, for a client Infra hasn't checked, without `act_confirmed`",
     "unknown-client":
-        "Who's asking to connect isn't Claude, by its return address",
+        "Who's asking can't connect to this app: its return address isn't one a client may have, or Infra hasn't checked it and the app hasn't turned `unchecked_clients` on",
     "unknown-origin": "The app's origin isn't one its key may log Claude in at"
 } as const
 

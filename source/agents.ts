@@ -98,8 +98,9 @@ export const OAUTH_BODY_LIMIT = 16 * 1024
  * - `metadata`: built here (`oauthMetadata`)
  * - `authorize`: Infra saves the request, then the browser goes to the
  *   app's Allow page, `<paths.allow>/<request id>`, or back to Claude with
- *   an error. One whose return address isn't Claude's is answered 400 in
- *   plain words, never redirected, so the app is never an open redirect.
+ *   an error. One Infra refuses, for its return address or for anything
+ *   wrong in an unchecked client's, is answered 400 in plain words, never
+ *   redirected, so the app is never an open redirect.
  * - `token`, `register`, `revoke`: Infra's answer, as it is (RFC 6749's)
  */
 export async function passOAuth({
@@ -107,6 +108,7 @@ export async function passOAuth({
     key,
     send,
     paths,
+    allow_page = {},
     request,
     call,
     origin
@@ -115,6 +117,8 @@ export async function passOAuth({
     key: string
     send: typeof fetch
     paths: AppPaths
+    // What the app says of its Allow page, never the request's own word
+    allow_page?: Record<string, string>
     request: Request
     call: OAuthCall | "metadata"
     origin: string
@@ -128,7 +132,8 @@ export async function passOAuth({
     const headers = new Headers({
         Authorization: `Bearer ${key}`,
         [APP_ORIGIN_HEADER]: origin,
-        [CLIENT_HEADER]: CLIENT
+        [CLIENT_HEADER]: CLIENT,
+        ...allow_page
     })
     for (const name of PASSED_HEADERS) {
         const value = request.headers.get(name)

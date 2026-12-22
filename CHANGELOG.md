@@ -3,6 +3,19 @@
 Every release of `@superforge/infra`, newest first. Each is a version on
 npm, published when its push reaches `main` (README.md, "Releases").
 
+- 1.4.0 (Dec 21, 2026): any app can ask to connect to an app's MCP, once
+  the app's Allow page is ready to warn of one Infra hasn't checked.
+  `chooseInfra` and `infraClient` take `unchecked_clients`, off by default:
+  turned on, every call carries `App-Allow-Page: unchecked-clients`, and
+  without it Infra refuses such a client, as it always has. A request
+  answers `client_checked`, whether Infra knows who's asking by the exact
+  address access is sent to, and `client_host`, that address's host, and a
+  connection answers both too. `allowAgent` takes `act_confirmed`, that the
+  person chose apart to let an unchecked client change things: without it
+  Infra leaves `act` out for one, and refuses `act-not-confirmed` when
+  nothing's left. Turn it on only in the change that brings an Allow page
+  that shows all of it (README.md, "Any app connecting"). Nothing changes
+  for an app that doesn't.
 - 1.3.1 (Dec 17, 2026): the repository's guide is `AGENTS.md`, for every
   agent, and `CLAUDE.md` is only `@AGENTS.md`, Claude Code's import of it,
   so Claude Code and Codex read the same guide. Nothing changes in the

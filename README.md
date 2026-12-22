@@ -165,6 +165,10 @@ chooseInfra({ …, unchecked_clients: true })
   access is sent, like `claude.ai` or `localhost:53111`. When
   `client_checked` is false, `client_name` is a stranger's own word for
   itself, or `Unknown app`: warn, and show `client_host`.
+  Show the host whole, never cut off at its end, where the real domain is.
+  On `localhost`, `127.0.0.1` or `[::1]`, say it's an app on this computer:
+  Infra can't tell apps there apart, and takes one that says it's Claude
+  Code for it, `client_checked` true.
 - **Start with `read`.** Letting an unchecked client change things is a
   second choice of the person's own, never ticked for them. Only when they
   make it, send `allowAgent(id, { user_id, scopes: ["read", "act"],

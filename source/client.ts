@@ -24,6 +24,7 @@ import {
     WARNS_OF_UNCHECKED
 } from "./contract/all.js"
 import type { Infra, InfraUnavailable } from "./infra.js"
+import { errorCode, refusalReason } from "./logs.js"
 import { CALL_TIMEOUT } from "./primitives.js"
 import type { AsyncOperationResult } from "./results.js"
 import { CLIENT } from "./version.js"
@@ -47,7 +48,8 @@ type Answer = { status: number; json: unknown }
  *
  * Every call says which release of the package made it (`Infra-Client`).
  * Every answer is logged with its call and status, and a refusal with its
- * reason and Infra's message, so an app's logs say why a call failed.
+ * reason, so an app's logs say why a call failed: never the answer itself,
+ * which can hold a login link (logs.ts).
  */
 export function infraClient({
     key,
@@ -89,7 +91,10 @@ export function infraClient({
             body: body === undefined ? undefined : JSON.stringify(body),
             signal: AbortSignal.timeout(CALL_TIMEOUT)
         }).catch((error: unknown) => {
-            console.error("Infra didn't answer", { call, url, error })
+            console.error("Infra didn't answer", {
+                call,
+                code: errorCode(error)
+            })
             return null
         })
         if (response === null) {
@@ -101,7 +106,7 @@ export function infraClient({
             console.error("Infra answered without JSON", {
                 call,
                 status: response.status,
-                error
+                code: errorCode(error)
             })
             return undefined
         })
@@ -116,8 +121,7 @@ export function infraClient({
             console.info("Infra refused a call", {
                 call,
                 status: response.status,
-                reason: failure.data.error.reason,
-                message: failure.data.error.message
+                reason: refusalReason(json)
             })
         } else {
             console.info("Infra answered", { call, status: response.status })
@@ -213,7 +217,7 @@ export function infraClient({
                 // fixes
                 console.error("Infra refused a comment", {
                     call,
-                    refused: filed.error
+                    reason: filed.error.reason
                 })
             }
             return filed
@@ -310,7 +314,8 @@ export function infraClient({
             if (!known.ok) {
                 project = undefined
                 console.error("Infra didn't say which project the key is", {
-                    message: known.error.message
+                    call: "/project",
+                    reason: known.error.reason
                 })
                 return known
             } else {
@@ -354,7 +359,7 @@ function unexpected(call: string, answer: Answer) {
     console.error("Infra refused a call the app can't act on", {
         call,
         status: answer.status,
-        answer: answer.json
+        reason: refusalReason(answer.json)
     })
     const failure = infra_failure.safeParse(answer.json)
     return unavailable(
@@ -369,8 +374,7 @@ function unexpected(call: string, answer: Answer) {
 function unreadable(call: string, answer: Answer) {
     console.error("Infra answered in a shape the client can't read", {
         call,
-        status: answer.status,
-        answer: answer.json
+        status: answer.status
     })
     return unavailable(
         `Infra answered ${call} in a shape this version of @superforge/infra can't read. Ask Claude to update @superforge/infra in the app.`

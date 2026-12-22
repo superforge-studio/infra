@@ -3,6 +3,14 @@
 Every release of `@superforge/infra`, newest first. Each is a version on
 npm, published when its push reaches `main` (README.md, "Releases").
 
+- 1.4.1 (Dec 21, 2026): login links stay out of an app's logs. An answer
+  of Infra's the package couldn't read was logged whole, a login link in it
+  included. Now a call is logged with its path, its status and a code: a
+  refusal's `reason`, or an error's own (`ECONNREFUSED`, `SyntaxError`),
+  never the answer, Infra's `message` or an error that could quote either.
+  Claude's authorize call answers 503 when Infra sends an address no
+  redirect can hold, where it threw an error quoting it. What each call
+  answers an app is the same, `message` included.
 - 1.4.0 (Dec 21, 2026): any app can ask to connect to an app's MCP, once
   the app's Allow page is ready to warn of one Infra hasn't checked.
   `chooseInfra` and `infraClient` take `unchecked_clients`, off by default:

@@ -23,6 +23,7 @@ import type {
     AgentTokenRefused,
     InfraUnavailable
 } from "./infra.js"
+import { errorCode, refusalReason } from "./logs.js"
 import { CALL_TIMEOUT, SECOND } from "./primitives.js"
 import type { AsyncOperationResult } from "./results.js"
 import { CLIENT } from "./version.js"
@@ -167,14 +168,17 @@ export async function passOAuth({
             signal: AbortSignal.timeout(CALL_TIMEOUT)
         })
     } catch (error) {
-        console.error("Infra didn't answer", { call: path, error })
+        console.error("Infra didn't answer", {
+            call: path,
+            code: errorCode(error)
+        })
         return unavailableOAuth(
             "Infra didn't answer this app's call, so Claude can't log in. It may be down; trying again in a few minutes may work."
         )
     }
     console.info("Infra answered", { call: path, status: answer.status })
     if (call === "authorize") {
-        return await authorized(answer, origin, paths)
+        return await authorized(answer, path, origin, paths)
     }
     const passed = new Headers({ "Cache-Control": "no-store" })
     const type = answer.headers.get("content-type")
@@ -189,11 +193,17 @@ export async function passOAuth({
 
 // Where the browser goes from Claude's authorize request, by what Infra
 // answered: the app's Allow page, back to Claude, or nowhere, with why
-async function authorized(answer: Response, origin: string, paths: AppPaths) {
+async function authorized(
+    answer: Response,
+    call: string,
+    origin: string,
+    paths: AppPaths
+) {
     const json: unknown = await answer.json().catch((error: unknown) => {
         console.error("Infra's authorize answer isn't JSON", {
+            call,
             status: answer.status,
-            error
+            code: errorCode(error)
         })
         return null
     })
@@ -203,14 +213,27 @@ async function authorized(answer: Response, origin: string, paths: AppPaths) {
             "request" in made.data
                 ? `${origin}${paths.allow}/${made.data.request.id}`
                 : made.data.redirect_to
-        return new Response(null, {
-            status: 302,
-            headers: { Location: to, "Cache-Control": "no-store" }
-        })
+        try {
+            return new Response(null, {
+                status: 302,
+                headers: { Location: to, "Cache-Control": "no-store" }
+            })
+        } catch (error) {
+            // An address no header can hold, which the error quotes, so it
+            // isn't thrown on to the app
+            console.error("Infra's authorize answer can't be redirected to", {
+                call,
+                status: answer.status,
+                code: errorCode(error)
+            })
+            return unavailableOAuth(unreadableAuthorize(answer.status))
+        }
     }
     const refused = authorize_refused.safeParse(json)
     if (refused.success) {
         console.warn("Claude's authorize request refused", {
+            call,
+            status: answer.status,
             reason: refused.data.reason
         })
         return new Response(refused.data.message, {
@@ -223,14 +246,19 @@ async function authorized(answer: Response, origin: string, paths: AppPaths) {
     }
     const failed = infra_failure.safeParse(json)
     console.error("Infra's authorize answer doesn't fit", {
+        call,
         status: answer.status,
-        answer: json
+        reason: refusalReason(json)
     })
     return unavailableOAuth(
         failed.success
             ? failed.data.error.message
-            : `Infra answered Claude's authorize request with ${answer.status}, in a shape this version of @superforge/infra can't read.`
+            : unreadableAuthorize(answer.status)
     )
+}
+
+function unreadableAuthorize(status: number) {
+    return `Infra answered Claude's authorize request with ${status}, in a shape this version of @superforge/infra can't read.`
 }
 
 /**
@@ -358,7 +386,7 @@ export async function checkToken(
         if (keySetFailed(error)) {
             console.error("Infra's public keys couldn't be fetched", {
                 origin: expected.origin,
-                error
+                code: errorCode(error)
             })
             return {
                 ok: false,
@@ -369,8 +397,14 @@ export async function checkToken(
                 }
             }
         }
-        console.info("Agent token refused", { origin: expected.origin, error })
-        return invalidToken(whyRefused(error))
+        // Not the error, which holds the token's claims
+        const message = whyRefused(error)
+        console.info("Agent token refused", {
+            origin: expected.origin,
+            code: errorCode(error),
+            message
+        })
+        return invalidToken(message)
     }
 }
 

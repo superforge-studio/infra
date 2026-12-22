@@ -200,11 +200,11 @@ test("a refusal the app can't act on is unavailable, in Infra's words, and logge
     })
     expect(logged).toHaveBeenCalledWith(
         "Infra refused a call the app can't act on",
-        expect.objectContaining({ status: 401, answer: revoked })
+        { call: "/login/start", status: 401, reason: "revoked-key" }
     )
 })
 
-test("every refusal is logged with its reason and Infra's words", async () => {
+test("every refusal is logged with its reason", async () => {
     const logged = vi.spyOn(console, "info").mockImplementation(() => {})
     const { infra } = fakeInfra({
         status: 400,
@@ -214,8 +214,7 @@ test("every refusal is logged with its reason and Infra's words", async () => {
     expect(logged).toHaveBeenCalledWith("Infra refused a call", {
         call: "/login/verify",
         status: 400,
-        reason: "no-code",
-        message: "Start again."
+        reason: "no-code"
     })
 })
 
@@ -233,7 +232,7 @@ test("an answer outside the contract is unavailable, and logged", async () => {
     })
     expect(logged).toHaveBeenCalledWith(
         "Infra answered in a shape the client can't read",
-        expect.objectContaining({ status: 200 })
+        { call: "/login/verify", status: 200 }
     )
 })
 
@@ -329,7 +328,7 @@ test("a comment Infra refuses says what didn't fit, and is logged as the app's m
     expect(await infra.fileComment(COMMENT)).toEqual({ ok: false, error })
     expect(logged).toHaveBeenCalledWith("Infra refused a comment", {
         call: "/board/comments",
-        refused: error
+        reason: "invalid"
     })
 })
 

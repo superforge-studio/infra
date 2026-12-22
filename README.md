@@ -245,8 +245,10 @@ the same shape:
   refused, an Infra that didn't answer or answered something that isn't
   JSON, or an answer outside the contract. Its `message` says which.
 - **Every answer is logged** with its call and status, and every refusal
-  with its `reason` and `message` (`Infra refused a call`), so an app's
-  logs say why without anyone reproducing it.
+  with its `reason` (`Infra refused a call`), so an app's logs say why
+  without anyone reproducing it. The answer itself is never logged, nor an
+  error that could quote it, since it can hold a login link: a call that
+  failed is logged with the error's code (`ECONNREFUSED`).
 
 A message is for a person: it can be reworded any time, so code branches on
 `reason`, never on `message`. Show it to the app's own team; a visitor
@@ -313,6 +315,8 @@ this computer's alone, and CI can't install it.
   `index.ts` is what `@superforge/infra/contract` exports, by name;
   `all.ts` is all of it, which only the package itself imports.
 - `source/infra.ts`: `Infra`, what an app asks of it, and its results.
+- `source/logs.ts`: what's logged of a call that went wrong, an error's
+  code or a refusal's reason, never an answer.
 - `source/client.ts`: Infra over HTTP with a project's key, its answers
   parsed with the contract and every one logged. No call is retried: a
   second start sends a second message, and a comment sent again is kept
